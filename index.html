@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>User Auth</title>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <style>
+      body {
+        font-family: Arial, sans-serif;
+        background: #f8f9fa;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        height: 100vh;
+        margin: 0;
+      }
+      .container {
+        background: white;
+        padding: 2rem;
+        border-radius: 10px;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        width: 320px;
+        text-align: center;
+      }
+      h1 {
+        color: #333;
+        margin-bottom: 1.5rem;
+        font-size: 22px;
+      }
+      input {
+        width: 100%;
+        padding: 10px;
+        margin: 8px 0;
+        border: 1px solid #ddd;
+        border-radius: 6px;
+        font-size: 14px;
+        background-color: #fafafa;
+        transition: border 0.2s;
+      }
+      input:focus {
+        border: 1px solid #007bff;
+        outline: none;
+        background-color: white;
+      }
+      button {
+        width: 100%;
+        padding: 10px;
+        background: #007bff;
+        color: white;
+        font-size: 16px;
+        border: none;
+        border-radius: 6px;
+        cursor: pointer;
+        transition: 0.3s;
+      }
+      button:hover {
+        background: #0056b3;
+      }
+      .toggle {
+        font-size: 14px;
+        margin-top: 12px;
+        color: #555;
+        cursor: pointer;
+      }
+      .toggle:hover {
+        color: #007bff;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container" id="authBox">
+      <!-- Sign Up Form -->
+      <div id="signUpForm">
+        <h1>Sign Up</h1>
+        <input type="text" id="name" placeholder="Full Name" />
+        <input type="text" id="email" placeholder="Email" />
+        <input type="password" id="password" placeholder="Password" />
+        <button onclick="signUp()">Sign Up</button>
+        <div class="toggle" onclick="showLogin()">
+          Already have an account? Login
+        </div>
+      </div>
+
+      <!-- Login Form -->
+      <div id="loginForm" style="display: none">
+        <h1>Login</h1>
+        <input type="text" id="emailName" placeholder="Email" />
+        <input type="password" id="passwordLogin" placeholder="Password" />
+        <button onclick="login()">Login</button>
+        <div class="toggle" onclick="showSignUp()">
+          Don't have an account? Sign Up
+        </div>
+      </div>
+    </div>
+
+<script>
+  function getUsers() {
+    let users = localStorage.getItem("user");
+    return users ? JSON.parse(users) : [];
+  }
+
+  function signUp() {
+    let name = document.getElementById("name").value.trim();
+    let email = document.getElementById("email").value.trim();
+    let password = document.getElementById("password").value.trim();
+
+    // Restrictions
+    let nameRegex = /^[A-Za-z ]{3,}$/;
+    let emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    let passRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$/;
+
+    if (!name || !email || !password) {
+      Swal.fire("All fields are required!");
+      return;
+    }
+    if (!nameRegex.test(name)) {
+      Swal.fire("Name must be at least 3 letters and contain only alphabets and spaces.");
+      return;
+    }
+    if (!emailRegex.test(email)) {
+      Swal.fire("Enter a valid email address.");
+      return;
+    }
+    if (!passRegex.test(password)) {
+      Swal.fire(
+        "Password must be at least 8 characters, include 1 uppercase, 1 lowercase, 1 number, and 1 special character."
+      );
+      return;
+    }
+
+    let users = getUsers();
+    if (users.some((u) => u.email === email)) {
+      Swal.fire("Email already exists!");
+      return;
+    }
+
+    users.push({ name, email, password });
+    localStorage.setItem("user", JSON.stringify(users));
+    Swal.fire("Account created successfully").then(() => {
+      showLogin();
+    });
+  }
+
+  function login() {
+    let emailName = document.getElementById("emailName").value.trim();
+    let passwordLogin = document.getElementById("passwordLogin").value.trim();
+
+    let emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+    if (!emailRegex.test(emailName)) {
+      Swal.fire("Enter a valid email.");
+      return;
+    }
+
+    let users = getUsers();
+    let userFound = users.find((u) => u.email === emailName);
+
+    if (!userFound) {
+      Swal.fire("User not found");
+      return;
+    }
+
+    if (userFound.password === passwordLogin) {
+      Swal.fire("Login successful").then(() => {
+        window.location.href = "portal.html";
+      });
+    } else {
+      Swal.fire("Invalid password");
+    }
+  }
+
+  function showLogin() {
+    document.getElementById("signUpForm").style.display = "none";
+    document.getElementById("loginForm").style.display = "block";
+  }
+
+  function showSignUp() {
+    document.getElementById("loginForm").style.display = "none";
+    document.getElementById("signUpForm").style.display = "block";
+  }
+</script>
+
+  </body>
+</html>

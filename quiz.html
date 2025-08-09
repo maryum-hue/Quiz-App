@@ -1,0 +1,914 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Quiz App</title>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      /* Body and container */
+      body {
+        font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+        background: #f9fafb;
+        color: #333;
+        display: flex;
+        justify-content: center;
+        padding: 40px 20px;
+        min-height: 100vh;
+      }
+
+      .container {
+        background: white;
+        max-width: 600px;
+        width: 100%;
+        padding: 30px 40px;
+        border-radius: 12px;
+        box-shadow: 0 6px 18px rgba(0, 0, 0, 0.1);
+      }
+
+      /* Timer */
+      h2:first-of-type {
+        font-weight: 600;
+        font-size: 1.3rem;
+        margin-bottom: 25px;
+        text-align: center;
+        color: #1f2937;
+      }
+
+      /* Question */
+      #questionBox {
+        font-size: 1.4rem;
+        margin-bottom: 20px;
+        color: #111827;
+        font-weight: 700;
+        min-height: 60px;
+        text-align: center;
+      }
+
+      /* Options */
+      #optionsBox label {
+        display: block;
+        padding: 12px 16px;
+        margin-bottom: 12px;
+        background: #e5e7eb;
+        border-radius: 8px;
+        cursor: pointer;
+        font-size: 1rem;
+        user-select: none;
+        transition: background-color 0.3s;
+      }
+
+      #optionsBox input[type="radio"] {
+        margin-right: 10px;
+        transform: scale(1.2);
+        cursor: pointer;
+      }
+
+      #optionsBox label:hover {
+        background-color: #d1d5db;
+      }
+
+      /* Button */
+      #nextBtn {
+        display: block;
+        margin: 30px auto 0;
+        padding: 14px 36px;
+        background-color: #2563eb;
+        border: none;
+        border-radius: 10px;
+        color: white;
+        font-size: 1.1rem;
+        cursor: pointer;
+        font-weight: 600;
+        transition: background-color 0.3s ease;
+      }
+
+      #nextBtn:hover {
+        background-color: #1e40af;
+      }
+
+      /* History Section */
+      #historyBox {
+        margin-top: 40px;
+        padding: 20px;
+        background: #f3f4f6;
+        border-radius: 10px;
+        font-size: 0.95rem;
+        color: #374151;
+      }
+
+      #historyBox h3 {
+        font-weight: 700;
+        margin-bottom: 15px;
+      }
+
+      #historyBox p {
+        margin-bottom: 8px;
+        border-bottom: 1px solid #d1d5db;
+        padding-bottom: 6px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <h2>Time Left: <span id="timerBox">10:00</span></h2>
+      <h2 id="questionBox"></h2>
+      <div id="optionsBox"></div>
+
+      <button id="nextBtn" onclick="next()">Next</button>
+      <div id="historyBox"></div>
+      <div
+        id="resultScreen"
+        style="display: none; text-align: center; margin-top: 20px"
+      >
+        <h2>🎉🎉 Your Quiz is Over!🎉🎉</h2>
+        <p id="finalScore"></p>
+        <button
+          onclick="goToPortal()"
+          style="
+            padding: 14px 36px;
+            background-color: #2563eb;
+            border: none;
+            border-radius: 10px;
+            color: white;
+            font-size: 1.1rem;
+            cursor: pointer;
+            font-weight: 600;
+            margin-top: 15px;
+          "
+        >
+          Go Back to Portal
+        </button>
+      </div>
+    </div>
+
+    <script>
+      let questionBox = document.getElementById("questionBox");
+      let optionsBox = document.getElementById("optionsBox");
+      let timerBox = document.getElementById("timerBox");
+      let historyBox = document.getElementById("historyBox");
+
+      let currentIndex = 0;
+      let score = 0;
+      let timer;
+      let timeLeft = 600;
+
+      const selectedQuiz = localStorage.getItem("selectedQuiz");
+
+      //alll quistions and quizes
+
+      const allQuestion = {
+        questions: [
+          {
+            question: "What is 2 + 2?",
+            options: ["2", "3", "4", "5"],
+            correctAnswer: "4",
+          },
+          {
+            question: "What color is the sky on a clear day?",
+            options: ["Red", "Blue", "Green", "Yellow"],
+            correctAnswer: "Blue",
+          },
+          {
+            question: "Which animal barks?",
+            options: ["Cat", "Dog", "Cow", "Bird"],
+            correctAnswer: "Dog",
+          },
+          {
+            question: "What is the capital of France?",
+            options: ["London", "Berlin", "Paris", "Rome"],
+            correctAnswer: "Paris",
+          },
+          {
+            question: "Which planet is known as the Red Planet?",
+            options: ["Earth", "Mars", "Jupiter", "Venus"],
+            correctAnswer: "Mars",
+          },
+          {
+            question: "How many days are in a week?",
+            options: ["5", "6", "7", "8"],
+            correctAnswer: "7",
+          },
+          {
+            question: "What is the freezing point of water?",
+            options: ["0°C", "10°C", "100°C", "32°C"],
+            correctAnswer: "0°C",
+          },
+          {
+            question: "Which fruit is yellow and curved?",
+            options: ["Apple", "Banana", "Grapes", "Mango"],
+            correctAnswer: "Banana",
+          },
+          {
+            question: "Which shape has 3 sides?",
+            options: ["Square", "Circle", "Triangle", "Rectangle"],
+            correctAnswer: "Triangle",
+          },
+          {
+            question: "Which gas do humans need to breathe?",
+            options: ["Oxygen", "Carbon Dioxide", "Nitrogen", "Helium"],
+            correctAnswer: "Oxygen",
+          },
+        ],
+
+        htmlQuestions: [
+          {
+            question: "What does HTML stand for?",
+            options: [
+              "Hyperlinks and Text Markup Language",
+              "Home Tool Markup Language",
+              "Hyper Text Markup Language",
+              "Hyper Tool Multi Language",
+            ],
+            correctAnswer: "Hyper Text Markup Language",
+          },
+          {
+            question: "Which tag is used to create a hyperlink in HTML?",
+            options: [
+              "&lt;a&gt;",
+              "&lt;link&gt;",
+              "&lt;href&gt;",
+              "&lt;url&gt;",
+            ],
+            correctAnswer: "&lt;a&gt;",
+          },
+          {
+            question:
+              "Which HTML element is used to display the largest heading?",
+            options: [
+              "&lt;heading&gt;",
+              "&lt;h6&gt;",
+              "&lt;h1&gt;",
+              "&lt;head&gt;",
+            ],
+            correctAnswer: "&lt;h1&gt;",
+          },
+          {
+            question:
+              "What is the correct HTML tag for inserting a line break?",
+            options: [
+              "&lt;break&gt;",
+              "&lt;lb&gt;",
+              "&lt;br&gt;",
+              "&lt;line&gt;",
+            ],
+            correctAnswer: "&lt;br&gt;",
+          },
+          {
+            question: "Which tag is used to display an image in HTML?",
+            options: [
+              "&lt;image&gt;",
+              "&lt;img&gt;",
+              "&lt;pic&gt;",
+              "&lt;src&gt;",
+            ],
+            correctAnswer: "&lt;img&gt;",
+          },
+          {
+            question:
+              "Which HTML attribute specifies an alternate text for an image?",
+            options: ["title", "alt", "src", "longdesc"],
+            correctAnswer: "alt",
+          },
+          {
+            question: "Which HTML element is used for a numbered list?",
+            options: ["&lt;ul&gt;", "&lt;list&gt;", "&lt;ol&gt;", "&lt;dl&gt;"],
+            correctAnswer: "&lt;ol&gt;",
+          },
+          {
+            question: "In HTML, which tag is used to create a table row?",
+            options: ["&lt;td&gt;", "&lt;th&gt;", "&lt;tr&gt;", "&lt;row&gt;"],
+            correctAnswer: "&lt;tr&gt;",
+          },
+          {
+            question: "Which HTML element is used for a checkbox?",
+            options: [
+              "&lt;input type='checkbox'&gt;",
+              "&lt;checkbox&gt;",
+              "&lt;check&gt;",
+              "&lt;cb&gt;",
+            ],
+            correctAnswer: "&lt;input type='checkbox'&gt;",
+          },
+          {
+            question:
+              "What is the correct HTML element for inserting a horizontal rule?",
+            options: [
+              "&lt;line&gt;",
+              "&lt;hr&gt;",
+              "&lt;break&gt;",
+              "&lt;horizontal&gt;",
+            ],
+            correctAnswer: "&lt;hr&gt;",
+          },
+        ],
+
+        cssQuestions: [
+          {
+            question: "What does CSS stand for?",
+            options: [
+              "Colorful Style Sheets",
+              "Creative Style System",
+              "Cascading Style Sheets",
+              "Computer Style Syntax",
+            ],
+            correctAnswer: "Cascading Style Sheets",
+          },
+          {
+            question:
+              "Which property is used to change the background color in CSS?",
+            options: ["color", "background", "bgcolor", "background-color"],
+            correctAnswer: "background-color",
+          },
+          {
+            question: "Which CSS property controls the text size?",
+            options: ["font-size", "text-style", "text-size", "font-style"],
+            correctAnswer: "font-size",
+          },
+          {
+            question: "How do you make text bold in CSS?",
+            options: [
+              "font-weight: bold;",
+              "text-decoration: bold;",
+              "style: bold;",
+              "font: bold;",
+            ],
+            correctAnswer: "font-weight: bold;",
+          },
+          {
+            question: "Which property is used to change the text color in CSS?",
+            options: ["fgcolor", "color", "font-color", "text-color"],
+            correctAnswer: "color",
+          },
+          {
+            question:
+              "Which property is used to change the left margin of an element?",
+            options: ["padding-left", "margin-left", "indent", "space-left"],
+            correctAnswer: "margin-left",
+          },
+          {
+            question: "How do you make a list with square bullets in CSS?",
+            options: [
+              "list-style-type: square;",
+              "list-type: square;",
+              "bullet-type: square;",
+              "list-bullet: square;",
+            ],
+            correctAnswer: "list-style-type: square;",
+          },
+          {
+            question:
+              "Which property is used to change the font of an element?",
+            options: ["font-style", "font-weight", "font-family", "font-text"],
+            correctAnswer: "font-family",
+          },
+          {
+            question: "How do you make the text italic in CSS?",
+            options: [
+              "font-style: italic;",
+              "text-decoration: italic;",
+              "font: italic;",
+              "style: italic;",
+            ],
+            correctAnswer: "font-style: italic;",
+          },
+          {
+            question:
+              "Which property is used to control the space between lines of text?",
+            options: [
+              "line-height",
+              "spacing",
+              "letter-spacing",
+              "line-spacing",
+            ],
+            correctAnswer: "line-height",
+          },
+        ],
+
+        jsQuestions: [
+          {
+            question: "What does JS stand for?",
+            options: ["JavaSystem", "JavaScript", "JustScript", "JScript"],
+            correctAnswer: "JavaScript",
+          },
+          {
+            question:
+              "Which symbol is used for single-line comments in JavaScript?",
+            options: ["//", "/*", "#", "<!--"],
+            correctAnswer: "//",
+          },
+          {
+            question: "How do you create a function in JavaScript?",
+            options: [
+              "function myFunction()",
+              "func myFunction()",
+              "create myFunction()",
+              "def myFunction()",
+            ],
+            correctAnswer: "function myFunction()",
+          },
+          {
+            question: "Which method is used to print something to the console?",
+            options: [
+              "log.print()",
+              "console.log()",
+              "print.console()",
+              "echo()",
+            ],
+            correctAnswer: "console.log()",
+          },
+          {
+            question: "How do you declare a variable in JavaScript?",
+            options: [
+              "var myVar;",
+              "variable myVar;",
+              "v myVar;",
+              "declare myVar;",
+            ],
+            correctAnswer: "var myVar;",
+          },
+          {
+            question: "Which operator is used for strict equality comparison?",
+            options: ["==", "===", "!=", "="],
+            correctAnswer: "===",
+          },
+          {
+            question: "How do you write an array in JavaScript?",
+            options: ["(1,2,3)", "[1,2,3]", "{1,2,3}", "<1,2,3>"],
+            correctAnswer: "[1,2,3]",
+          },
+          {
+            question: "Which keyword is used to stop a loop in JavaScript?",
+            options: ["stop", "halt", "break", "exit"],
+            correctAnswer: "break",
+          },
+          {
+            question: "How do you write an if statement in JavaScript?",
+            options: [
+              "if (x > y)",
+              "if x > y then",
+              "if x > y {}",
+              "if x > y end",
+            ],
+            correctAnswer: "if (x > y)",
+          },
+          {
+            question: "Which method adds an element to the end of an array?",
+            options: ["push()", "add()", "append()", "insert()"],
+            correctAnswer: "push()",
+          },
+        ],
+        nextJsQuestions: [
+          {
+            question: "What is Next.js primarily used for?",
+            options: [
+              "Server-side rendering",
+              "Game development",
+              "Mobile app development",
+              "Database management",
+            ],
+            correctAnswer: "Server-side rendering",
+          },
+          {
+            question: "Which company maintains Next.js?",
+            options: ["Google", "Vercel", "Facebook", "Microsoft"],
+            correctAnswer: "Vercel",
+          },
+          {
+            question: "What command is used to create a new Next.js app?",
+            options: [
+              "npx create-next-app",
+              "npm init next",
+              "npx next-init",
+              "npm new next-app",
+            ],
+            correctAnswer: "npx create-next-app",
+          },
+          {
+            question:
+              "In Next.js, where do you place files to create API routes?",
+            options: ["pages/api", "src/api", "api", "server/api"],
+            correctAnswer: "pages/api",
+          },
+          {
+            question: "What is the default routing system in Next.js based on?",
+            options: [
+              "File system",
+              "Manual configuration",
+              "XML sitemap",
+              "Server settings",
+            ],
+            correctAnswer: "File system",
+          },
+          {
+            question:
+              "Which method in Next.js is used for fetching data at build time?",
+            options: [
+              "getServerSideProps",
+              "getStaticProps",
+              "getInitialProps",
+              "fetchData",
+            ],
+            correctAnswer: "getStaticProps",
+          },
+          {
+            question:
+              "Which method in Next.js is used for fetching data on every request?",
+            options: [
+              "getServerSideProps",
+              "getStaticProps",
+              "getInitialProps",
+              "fetchOnRequest",
+            ],
+            correctAnswer: "getServerSideProps",
+          },
+          {
+            question:
+              "What is the default port for running a Next.js development server?",
+            options: ["3000", "8080", "5000", "4000"],
+            correctAnswer: "3000",
+          },
+          {
+            question: "How do you enable image optimization in Next.js?",
+            options: [
+              "Using the <Image> component",
+              "Using CSS background-image",
+              "Using img tag only",
+              "Using webpack loaders",
+            ],
+            correctAnswer: "Using the <Image> component",
+          },
+          {
+            question: "Which file is used to customize Next.js configuration?",
+            options: [
+              "next.config.js",
+              "config.json",
+              "app.config.js",
+              "next.js",
+            ],
+            correctAnswer: "next.config.js",
+          },
+        ],
+        nodeJsQuestions: [
+          {
+            question: "What is Node.js primarily used for?",
+            options: [
+              "Front-end development",
+              "Back-end development",
+              "Database design",
+              "Image editing",
+            ],
+            correctAnswer: "Back-end development",
+          },
+          {
+            question: "Which engine powers Node.js?",
+            options: ["SpiderMonkey", "V8", "JavaScriptCore", "Chakra"],
+            correctAnswer: "V8",
+          },
+          {
+            question:
+              "Which command is used to initialize a new Node.js project?",
+            options: ["npm init", "node init", "npm start", "node create"],
+            correctAnswer: "npm init",
+          },
+          {
+            question: "What does the 'fs' module in Node.js do?",
+            options: [
+              "Handles HTTP requests",
+              "Interacts with the file system",
+              "Manages databases",
+              "Controls frontend UI",
+            ],
+            correctAnswer: "Interacts with the file system",
+          },
+          {
+            question: "Which module is used to create a web server in Node.js?",
+            options: ["express", "http", "server", "net"],
+            correctAnswer: "http",
+          },
+          {
+            question: "What is the default package manager for Node.js?",
+            options: ["yarn", "npm", "pnpm", "bower"],
+            correctAnswer: "npm",
+          },
+          {
+            question:
+              "Which method is used to read files asynchronously in Node.js?",
+            options: [
+              "fs.readFile()",
+              "fs.read()",
+              "fs.getFile()",
+              "fileSystem.read()",
+            ],
+            correctAnswer: "fs.readFile()",
+          },
+          {
+            question: "What does npm stand for?",
+            options: [
+              "Node Package Manager",
+              "Network Process Manager",
+              "New Project Manager",
+              "Next Programming Method",
+            ],
+            correctAnswer: "Node Package Manager",
+          },
+          {
+            question: "Which statement is true about Node.js?",
+            options: [
+              "It is single-threaded",
+              "It is multi-threaded",
+              "It only runs on Windows",
+              "It can’t handle asynchronous code",
+            ],
+            correctAnswer: "It is single-threaded",
+          },
+          {
+            question:
+              "Which keyword is used to import modules in Node.js (CommonJS)?",
+            options: ["import", "require", "include", "use"],
+            correctAnswer: "require",
+          },
+        ],
+        reactJsQuestions: [
+          {
+            question: "What is React.js primarily used for?",
+            options: [
+              "Server-side rendering",
+              "Building user interfaces",
+              "Database management",
+              "Operating system development",
+            ],
+            correctAnswer: "Building user interfaces",
+          },
+          {
+            question: "Who developed React.js?",
+            options: ["Google", "Facebook", "Microsoft", "Twitter"],
+            correctAnswer: "Facebook",
+          },
+          {
+            question:
+              "What is the command to create a new React app using Create React App?",
+            options: [
+              "npm create-react-app myApp",
+              "npx create-react-app myApp",
+              "npm install react myApp",
+              "npx create myApp",
+            ],
+            correctAnswer: "npx create-react-app myApp",
+          },
+          {
+            question: "What is the correct way to create a component in React?",
+            options: [
+              "function MyComponent() {}",
+              "component MyComponent() {}",
+              "classComponent MyComponent {}",
+              "def MyComponent()",
+            ],
+            correctAnswer: "function MyComponent() {}",
+          },
+          {
+            question: "What is JSX in React?",
+            options: [
+              "A JavaScript XML syntax extension",
+              "A JSON data format",
+              "A CSS preprocessor",
+              "A server-side templating engine",
+            ],
+            correctAnswer: "A JavaScript XML syntax extension",
+          },
+          {
+            question:
+              "Which hook is used to manage state in a functional component?",
+            options: ["useEffect", "useState", "useReducer", "useContext"],
+            correctAnswer: "useState",
+          },
+          {
+            question: "Which hook is used for side effects in React?",
+            options: ["useEffect", "useState", "useMemo", "useRef"],
+            correctAnswer: "useEffect",
+          },
+          {
+            question:
+              "How do you pass data from a parent to a child component?",
+            options: [
+              "Using props",
+              "Using state",
+              "Using context",
+              "Using events",
+            ],
+            correctAnswer: "Using props",
+          },
+          {
+            question:
+              "What is the default port for a React development server?",
+            options: ["3000", "8080", "5000", "4000"],
+            correctAnswer: "3000",
+          },
+          {
+            question:
+              "Which method is used to render React elements to the DOM?",
+            options: [
+              "ReactDOM.render()",
+              "React.render()",
+              "renderDOM()",
+              "DOM.render()",
+            ],
+            correctAnswer: "ReactDOM.render()",
+          },
+        ],
+        pythonQuestions: [
+          {
+            question: "What is the correct file extension for Python files?",
+            options: [".python", ".py", ".pyt", ".pt"],
+            correctAnswer: ".py",
+          },
+          {
+            question: "Which keyword is used to define a function in Python?",
+            options: ["func", "def", "function", "define"],
+            correctAnswer: "def",
+          },
+          {
+            question: "How do you output text in Python?",
+            options: ["echo()", "print()", "console.log()", "write()"],
+            correctAnswer: "print()",
+          },
+          {
+            question: "Which data type is immutable in Python?",
+            options: ["List", "Dictionary", "Tuple", "Set"],
+            correctAnswer: "Tuple",
+          },
+          {
+            question: "What is the correct way to start a comment in Python?",
+            options: ["//", "#", "/*", "<!--"],
+            correctAnswer: "#",
+          },
+          {
+            question: "Which keyword is used to create a class in Python?",
+            options: ["object", "define", "class", "struct"],
+            correctAnswer: "class",
+          },
+          {
+            question: "Which of these is a Python list?",
+            options: ["(1, 2, 3)", "[1, 2, 3]", "{1, 2, 3}", "<1, 2, 3>"],
+            correctAnswer: "[1, 2, 3]",
+          },
+          {
+            question: "How do you insert comments in Python?",
+            options: [
+              "<!-- comment -->",
+              "// comment",
+              "# comment",
+              "/* comment */",
+            ],
+            correctAnswer: "# comment",
+          },
+          {
+            question: "What is the output of `len('Hello')`?",
+            options: ["4", "5", "6", "Error"],
+            correctAnswer: "5",
+          },
+          {
+            question: "Which library is used for data analysis in Python?",
+            options: ["NumPy", "Pandas", "Matplotlib", "All of the above"],
+            correctAnswer: "All of the above",
+          },
+        ],
+      };
+
+      function startQuiz(quizName) {
+        localStorage.setItem("selectedQuiz", quizName); // store quiz type
+        window.location.href = "quiz.html"; // go to quiz page
+      }
+      const questions = allQuestion[selectedQuiz];
+
+      function showQuestion() {
+        let q = questions[currentIndex];
+        questionBox.innerText = q.question;
+        optionsBox.innerHTML = "";
+
+        q.options.forEach(function (option) {
+          let optionHTML = `
+                <label>
+                  <input type="radio" name="option" value="${option}" />
+                  ${option}
+                </label><br>
+              `;
+          optionsBox.innerHTML += optionHTML;
+        });
+      }
+
+      function next() {
+        let selected = document.querySelector('input[name="option"]:checked');
+
+        if (!selected) {
+          alert("Please select an option!");
+          return;
+        }
+
+        if (selected.value === questions[currentIndex].correctAnswer) {
+          score++;
+        }
+
+        currentIndex++;
+
+        if (currentIndex < questions.length) {
+          showQuestion();
+        } else {
+          endQuiz(); // stop everything and save date isnt wkoing on ly if no question are left
+        }
+      }
+
+      function startTimer() {
+        updateTimerDisplay();
+        timer = setInterval(function () {
+          timeLeft--;
+          updateTimerDisplay();
+          if (timeLeft <= 0) {
+            clearInterval(timer);
+            alert("⏰ Time's up!");
+            endQuiz();
+          }
+        }, 1000);
+      }
+
+      function updateTimerDisplay() {
+        let minutes = Math.floor(timeLeft / 60);
+        let seconds = timeLeft % 60;
+        timerBox.innerText =
+          (minutes < 10 ? "0" : "") +
+          minutes +
+          ":" +
+          (seconds < 10 ? "0" : "") +
+          seconds;
+      }
+
+      function endQuiz() {
+        clearInterval(timer); // STOP TIMER and
+        // Hide quibz UI
+        document.querySelector("h2:first-of-type").style.display = "none"; // Timer
+        questionBox.style.display = "none";
+        optionsBox.style.display = "none";
+        document.getElementById("nextBtn").style.display = "none";
+        historyBox.style.display = "none";
+
+        document.getElementById(
+          "finalScore"
+        ).innerText = `You scored ${score} out of ${questions.length}`;
+        document.getElementById("resultScreen").style.display = "block";
+
+        window.goToPortal = function () {
+          window.location.href = "portal.html";
+        };
+        //  Save scorh in history
+        let userScores =
+          JSON.parse(localStorage.getItem("quizScoreHistory")) || [];
+
+        let now = new Date();
+        let dateQuiz = now.toLocaleDateString();
+        let timeQuiz = now.toLocaleTimeString();
+
+        let newEntry = {
+          quizName: selectedQuiz,
+          score: score,
+          date: dateQuiz,
+          time: timeQuiz,
+        };
+
+        userScores.push(newEntry);
+        localStorage.setItem("quizScoreHistory", JSON.stringify(userScores));
+
+        //Show history
+        showScoreHistory();
+      }
+
+      function showScoreHistory() {
+        let history =
+          JSON.parse(localStorage.getItem("quizScoreHistory")) || [];
+        let historyHTML = "<h3>Previous Attempts:</h3>";
+
+        if (history.length === 0) {
+          historyHTML += "<p>No previous attempts.</p>";
+        } else {
+          history.forEach((entry, index) => {
+            historyHTML += `
+  <p>${index + 1}) Test: ${entry.quizName} | Score: ${entry.score} | Date: ${
+              entry.date
+            } | Time: ${entry.time}</p>
+`;
+          });
+        }
+
+        historyBox.innerHTML = historyHTML;
+      }
+
+      // Start everything
+      showQuestion();
+      startTimer();
+    </script>
+  </body>
+</html>
